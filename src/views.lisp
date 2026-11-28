@@ -1,12 +1,6 @@
 (in-package :climish)
 
-(defmethod transform-coordinate ((vec 3dm.f:vec2) (node node-mixin))
-  (transform-coordinate (vec3 (vx vec) (vy vec) 0) node))
-
-(defmethod transform-coordinate ((vec 3dm.d::vec2) (node node-mixin))
-  (transform-coordinate (vec3 (vx vec) (vy vec) 0) node))
-
-(defmethod transform-coordinate ((vec 3dm.rat::vec2) (node node-mixin))
+(3dm.def::defkindmethod transform-coordinate ((vec :vec2) (node node-mixin))
   (transform-coordinate (vec3 (vx vec) (vy vec) 0) node))
 
 (defun font-size (font)
@@ -102,11 +96,11 @@
   (declare (ignore some-random-window))
   nil)
 
-(defmethod untransform-coordinate ((vec vec3) (self view-mixin))
+(3dm.def::defkindmethod untransform-coordinate ((vec :vec3) (self view-mixin))
   (let ((vec4 (m* (vec4 (- (vx vec) (the x)) (- (vy vec) (the y)) (vz vec) 1) (the inverse-matrix))))
     (safe-euclid vec4)))
 
-(defmethod untransform-global-coordinate ((vec vec3) (self view-mixin))
+(3dm.def::defkindmethod untransform-global-coordinate ((vec :vec3) (self view-mixin))
   (let ((vec4 (m* (vec4 (- (vx vec) (the x)) (- (vy vec) (the y)) (vz vec) 1) (the inverse-global-matrix))))
     (safe-euclid vec4)))
 		
@@ -661,7 +655,7 @@
   #+NIL(rm-redraw-node-recursively self)
   (values))
 
-(defmethod transform-coordinate ((vec vec2) (view view-mixin))
+(3dm.def::defkindmethod transform-coordinate ((vec :vec2) (view view-mixin))
   (transform-coordinate (vec3 (vx vec) (vy vec) 0) view))
 
 (defmethod initialize-instance :around ((self homemade-window-mixin) &rest initargs)
