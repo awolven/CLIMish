@@ -78,7 +78,7 @@
 						  (the font)
 						  #x000000ff
 						  (the client-rect x0)
-						  (+ 36 (the client-rect y0))
+						  (+ 36 (* (the client-rect y0) i))
 						  error-line
 						  (the object-id)
 						  (1+ (the elevation)))

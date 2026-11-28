@@ -2214,7 +2214,7 @@
              (flet ((psubtypep (ntype-name ntype)
                       (when (eq ntype-name supertype-name)
                         ;; Aside from parameters, type is a subtype of putative-supertype
-			(format t  "~%nytpe-name: ~S, supertype-name:~S" ntype-name supertype-name)
+			(format t  "~%ntype-name: ~S, supertype-name:~S" ntype-name supertype-name)
 			(finish-output)
                         (return-from presentation-subtypep-1
                           (cond ((null supertype-parameters)

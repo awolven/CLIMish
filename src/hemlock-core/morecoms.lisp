@@ -700,6 +700,8 @@
                   preferred-context-type (evacuate-list context-type)
                   preferred-tag tag)))))
     (when preferred-tag
+      #+NIL(when (typep (presentation-object preferred-presentation) 'direct::arc)
+          (break))
       (throw preferred-tag
         (values (presentation-object preferred-presentation)
                 preferred-context-type
