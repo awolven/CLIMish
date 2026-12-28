@@ -363,7 +363,8 @@
     (if (buffer-windows buffer)
 	(progn
 	  (climish::focus-window (first (buffer-windows buffer)))
-	  (adhoc-scene-graph::rm-redraw-node-recursively (first (buffer-windows buffer))))
+	  (gfx::scene-update (adhoc:send (first (buffer-windows buffer)) krma::scene)
+			     (first (buffer-windows buffer))))
 	(let ((window (climish::find-or-create-window-of-class
 		       'climish::text-editor-window :buffer buffer)))
 	  (setf (window-buffer window) buffer)

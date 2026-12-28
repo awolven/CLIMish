@@ -215,6 +215,7 @@
   (setf (clui::window-cursor (application-frame self)) (make-instance 'clui::arrow-cursor :display (window-display self)))
   (values))
 
+#+NOMORE
 (defmethod rm-draw-node ((self resize-border))
   (unless (the iconified?)
     (let ((scene (the scene)))
@@ -226,6 +227,19 @@
 	(the elevation))
        (the primitive-handles)))))
 
+(defmethod gfx::scene-add-trivial (scene (self resize-border) dr &key &allow-other-keys)
+  (unless (the iconified?)
+    (push
+     (scene-add-filled-2d-rectangle-list-primitive
+      scene (the group) nil (the color)
+      (list (the x0) (the y0) (the x1) (the y1))
+      (the object-id)
+      (the elevation))
+     (gfx::display-record-primitives dr)))
+  (values))
+  
+
+#+NOMORE
 (defmethod rm-draw-node ((self border))
   (unless (the iconified?)
     (let ((scene (the scene)))
@@ -238,6 +252,21 @@
 	    (the root (resize-borders (the index)) object-id))
 	(the elevation))
        (the primitive-handles)))))
+
+(defmethod gfx::scene-add-trivial (scene (self border) dr &key &allow-other-keys)
+  (unless (the iconified?)
+    (push
+       (scene-add-filled-2d-rectangle-list-primitive
+	scene (the group) nil (the color)
+	(list (the x0) (the y0) (the x1) (the y1))
+	(if (typep (the root (resize-borders (the index))) 'null-object)
+	    0
+	    (the root (resize-borders (the index)) object-id))
+	(the elevation))
+       (gfx::display-record-primitives dr)))
+  (values))
+    
+    
 
 
 
@@ -342,6 +371,7 @@
   
   (values))
 
+#+NOMORE
 (defmethod rm-draw-node ((self title-bar))
   (let* ((scene (the scene))
 	 (style (the style))
@@ -365,6 +395,31 @@
 	     (the object-id)
 	     (1+ (the elevation)))
 	    (the primitive-handles)))))
+
+(defmethod gfx::scene-add-trivial (scene (self title-bar) dr &key &allow-other-keys)
+  (let* ((style (the style))
+	 (window (the window))
+	 (group (the group)))
+
+    (push
+     (scene-add-filled-2d-rectangle-list-primitive
+      scene group nil (the title-bar-color)
+      (list (the x0) (the y0) (the x1) (the y1))
+      (the object-id)
+      (the elevation))
+     (gfx::display-record-primitives dr))
+
+    (let ((layout-r-x0 (+ (the x0) (send style frame-padding-x)))
+	  (layout-r-y0 (the y0)))
+
+      (push (scene-add-text-primitive
+	     scene group nil (send style current-font) (send style text-color) layout-r-x0 layout-r-y0
+	     (send window title)
+	     (the object-id)
+	     (1+ (the elevation)))
+	    (gfx::display-record-primitives dr)))
+    (values)))
+  
 
 (defclass ring-element-mixin ()
   ((next :initform nil :accessor next)
@@ -487,7 +542,8 @@
 (defmethod resize-window ((window homemade-window-mixin) new-x new-y new-width new-height)
   (clui:set-window-size window new-width new-height)
   (clui:set-window-position window new-x new-y)
-  (adhoc-scene-graph::rm-redraw-node-recursively window)
+  ;;(adhoc-scene-graph::rm-redraw-node-recursively window)
+  (gfx::scene-update (send window krma::scene) window)
   (values))
 
 (defmethod node-parent ((self homemade-window-mixin))
@@ -531,9 +587,9 @@
       
 
 (defmethod destroy-window ((homemade-window homemade-window-mixin))
-  (rm-erase-node-recursively homemade-window)
-  (ring-remove-element homemade-window)
   (let ((scene (send homemade-window scene)))
+    (gfx::scene-erase scene homemade-window)
+    (ring-remove-element homemade-window)
     ;; remove the graphical representation from the draw-lists
     (setf (krma::node-children scene)
 	  (fset:less (krma::node-children scene) homemade-window))
@@ -652,7 +708,6 @@
 (defmethod clui:set-window-size ((self group-owner-view-mixin) (width real) (height real))
   (setf (the width) width
 	(the height) height)
-  #+NIL(rm-redraw-node-recursively self)
   (values))
 
 (3dm.def::defkindmethod transform-coordinate ((vec :vec2) (view view-mixin))
@@ -702,6 +757,7 @@
 
 
 
+#+NOMORE
 (defmethod rm-draw-node ((self homemade-window-mixin))
   
   (unless (the iconified?)
@@ -720,6 +776,24 @@
 	     (the elevation))
 	    (the primitive-handles))))
   (values))
+
+(defmethod gfx::scene-add-trivial (scene (self homemade-window-mixin) dr &key &allow-other-keys)
+  (unless (the iconified?)
+    (let* ((group (the group))
+	   (color (copy-seq (the color))))
+      (when (the title-bar?)
+	(when (the title-bar transparency-button?)
+	  (when (the opaque?)
+	    (setf (aref color 3) 1.0f0))))
+      ;; draw window background
+      (push (scene-add-filled-2d-rectangle-list-primitive
+	     scene group nil color
+	     (list (the x0) (if (the title-bar?) (the title-bar y1) (the y0)) (the x1) (the y1))
+	     (the object-id)
+	     (the elevation))
+	    (gfx::display-record-primitives dr))))
+  (values))
+  
       
 
   
@@ -794,7 +868,7 @@
 
 
 			    
-
+#+NOMORE
 (defmethod rm-draw-node ((self close-button))
   (let* ((scene (the scene))
 	 (style (the style))
@@ -833,6 +907,45 @@
 
     (values)))
 
+(defmethod gfx::scene-add-trivial (scene (self close-button) dr &key &allow-other-keys)
+  (let* ((style (the style))
+	 (font-size (font-size (send style current-font)))
+	 (cross-color (send style text-color))
+	 (object-id (the object-id))
+	 (group (the group))
+	 (elevation (the elevation))
+	 (hovered? (the hovered?)))
+
+    (push (scene-add-filled-2d-circle-primitive scene group nil (if hovered? (send style button-hovered-color) 0)
+						(the center-x) (the center-y) (max 2.0f0 (1+ (* 0.5f0 font-size)))
+						12
+						object-id
+						elevation)
+	  (gfx::display-record-primitives dr))
+
+    (let ((cross-extent (the cross-extent)))
+      (push (scene-add-2d-line-primitive scene group nil 2.0f0 cross-color
+					 (+ (the center-x) cross-extent)
+					 (+ (the center-y) cross-extent)
+					 (- (the center-x) cross-extent)
+					 (- (the center-y) cross-extent)
+					 object-id
+					 (1+ elevation))
+	    (gfx::display-record-primitives dr))
+    
+      (push (scene-add-2d-line-primitive scene group nil 2.0f0 cross-color
+					 (+ (the center-x) cross-extent)
+					 (- (the center-y) cross-extent)
+					 (- (the center-x) cross-extent)
+					 (+ (the center-y) cross-extent)
+					 object-id
+					 (1+ elevation))
+	    (gfx::display-record-primitives dr)))
+
+    (values)))
+  
+
+#+NOMORE
 (defmethod rm-draw-node ((self transparency-button))
   (let* ((scene (the scene))
 	 (style (the style))
@@ -882,6 +995,47 @@
 					 object-id
 					 (1+ elevation))
 	    (the primitive-handles)))
+
+    (values)))
+
+(defmethod gfx::scene-add-trivial (scene (self transparency-button) dr &key &allow-other-keys)
+  (let* ((style (the style))
+	 (font-size (font-size (send style current-font)))
+	 (cross-color (send style text-color))
+	 (object-id (the object-id))
+	 (group (the group))
+	 (elevation (the elevation))
+	 (hovered? (the hovered?)))
+
+    (push (scene-add-filled-2d-circle-primitive scene group nil (if hovered? (send style button-hovered-color) 0)
+						(the center-x) (the center-y) (max 2.0f0 (1+ (* 0.5f0 font-size)))
+						12
+						object-id
+						elevation)
+	  (gfx::display-record-primitives dr))
+
+    (let ((side-extent (max 2.0f0 (1+ (* 0.33f0 font-size))))
+	  (side-extent2 (max 2.0f0 (1+ (* 0.22f0 font-size)))))
+      (push (scene-add-2d-rectangle-primitive scene group nil 2.0f0 cross-color
+					 (- (the center-x) side-extent)
+					 (- (the center-y) side-extent)
+					 (+ (the center-x) side-extent)
+					 (+ (the center-y) side-extent)
+					 object-id
+					 (1+ elevation))
+	    (gfx::display-record-primitives dr))
+
+      (when (the opaque?)
+	(push (scene-add-filled-2d-rectangle-list-primitive
+	       scene group nil cross-color
+	       (list (- (the center-x) side-extent2)
+		     (- (the center-y) side-extent2)
+		     (+ (the center-x) side-extent2)
+		     (+ (the center-y) side-extent2))
+	       object-id
+	       (1+ elevation))
+	      (gfx::display-record-primitives dr)))
+      )
 
     (values)))
 
@@ -989,6 +1143,7 @@
 			       object-id
 			       elevation))  
 
+#+NOMORE
 (defmethod rm-draw-node ((self iconify-button))
 
   (when (the visible?)
@@ -1029,6 +1184,45 @@
 				 :style style)
 		(the primitive-handles)))))
   (values))
+
+(defmethod gfx::scene-add-trivial (scene (self iconify-button) dr &key &allow-other-keys)
+  (let* ((style (the style))
+	 (font-size (font-size (send style current-font)))
+	 (text-col (send style text-color))
+	 (object-id (the object-id))
+	 (group (the group))
+	 (elevation (the elevation))
+	 (hovered? (the hovered?))
+	 (dock-node? nil))
+
+    (push (scene-add-filled-2d-circle-primitive scene group nil (if hovered? (send style button-hovered-color) 0)
+						(the center-x) (the center-y) (max 2.0f0 (1+ (* 0.5f0 font-size)))
+						12
+						object-id
+						elevation)
+	  (gfx::display-record-primitives dr))
+
+    (if dock-node?
+	(push (scene-add-arrow-dock-menu scene group
+					 (+ (the x) (send style frame-padding-x))
+					 (+ (the y) (send style frame-padding-y))
+					 (font-size (send style current-font))
+					 text-col
+					 object-id
+					 (1+ elevation)
+					 :style style)
+	      (gfx::display-record-primitives dr))
+	(push (scene-add-arrow scene group
+			       (+ (the x) (send style frame-padding-x))
+			       (+ (the y) (send style frame-padding-y))
+			       text-col (if (the value) :right :down)
+			       1.0f0
+			       object-id
+			       (1+ elevation)
+			       :style style)
+	      (gfx::display-record-primitives dr))))
+  (values))
+  
 
 #+NOTYET
 (defmethod rm-draw-node ((menu-bar menu-bar))

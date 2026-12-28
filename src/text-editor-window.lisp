@@ -15,6 +15,7 @@
    
    (iconified? (the window iconified?))))
 
+#+NOMORE
 (defmethod rm-draw-node ((self modeline))
   (when (window-buffer (the window))
     (unless (the iconified?)
@@ -39,6 +40,32 @@
 					    (1+ (the elevation)))
 		  (the primitive-handles))))
 	(values)))))
+
+(defmethod gfx::scene-add-trivial (scene (self modeline) dr &key &allow-other-keys)
+  (when (window-buffer (the window))
+    (unless (the iconified?)
+      (hi::update-modeline-fields (hi::window-buffer (the window)) (the window))
+      (let ((scene (the scene))
+	    (group (the group)))
+    
+	(push (scene-add-filled-2d-rectangle-list-primitive
+	       scene group nil (the bg-color)
+	       (list (the x0) (the y0) (the x1) (the y1))
+	       (the object-id)
+	       (the elevation))
+	      (gfx::display-record-primitives dr))
+
+	(let ((modeline (hi::window-modeline-buffer (the superior))))
+	  (when modeline
+	    (push (scene-add-text-primitive scene group nil (the superior font) (the fg-color) (the x0) (the y0)
+					    (subseq modeline 0
+						    (min (length modeline)
+							 (hi::window-modeline-buffer-len (the superior))))
+					    (the object-id)
+					    (1+ (the elevation)))
+		  (gfx::display-record-primitives dr)))))))
+  (values))
+  
 
 (defobject text-editor-window-mixin (text-editor-view-mixin homemade-window-mixin)
   :inputs

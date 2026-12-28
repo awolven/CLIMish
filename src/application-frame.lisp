@@ -104,10 +104,11 @@
   ;; then bashing this attribute will cause the echo area size and position to recompute
   (when hi::*echo-area-window*
     (let ((self hi::*echo-area-window*))
-      (rm-erase-node-recursively self)
+      ;;(rm-erase-node-recursively self)
+      (gfx::scene-update (the krma::scene) self)
       (setf (the parent) window)
       (resize-text-editor-window-before self)
-      (adhoc-scene-graph::rm-draw-node-recursively self)))
+      (gfx::scene-update (the scene) self)))
   (values))
 
 (defmethod clim:handle-event ((window application-frame-mixin) (event clui::window-monitor-switched-event-mixin))

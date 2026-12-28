@@ -149,8 +149,8 @@
       (setf (window-tick window) -3)
       (setf (window-%buffer window) new-buffer)
       (when (typep window 'climish::text-editor-window-mixin)
-        (adhoc-scene-graph::rm-redraw-node (adhoc:send window climish::title-bar))
-        (adhoc-scene-graph::rm-redraw-node (adhoc:send window climish::modeline)))
+        (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::title-bar))
+        (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::modeline)))
       (climish::redraw-buffer window)
       )))
 

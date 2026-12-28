@@ -533,13 +533,16 @@
    (mod key 17))
    )
 
+#+NOMORE
 (defmethod rm-erase-node ((text buffer-view-text))
   (delete-group (send text scene) (send text group) t))
 
+#+NOMORE
 (defmethod rm-draw-node ((text buffer-view-text))
   ;; todo: try to get rid of this
   (redraw-buffer (send text superior superior)))
 
+#+NOMORE
 (defun redraw-buffer (text-editor-view)
   (let ((buffer (window-buffer text-editor-view))
 	(text (send text-editor-view buffer-view text)))
@@ -597,6 +600,77 @@
 					text-color-key (hi::font-change-font change))))))))))
 		  (krma::group-set-transform-1 draw-data group gm)
 		  (values)))))))))
+
+(defun redraw-buffer (text-editor-view)
+  (let* ((font (send text-editor-view font))
+	 (buffer (window-buffer text-editor-view))
+	 (text (send text-editor-view buffer-view text))
+	 (scene (send text-editor-view scene)))
+    (scene-redraw-buffer scene text text-editor-view font buffer)))
+
+(defmethod gfx::scene-add-trivial (scene (self buffer-view-text) display-record &key &allow-other-keys)
+  (let* ((group (the group))
+	 (text-editor-view (the superior superior))
+	 (font (send text-editor-view font))
+	 (buffer (window-buffer text-editor-view)))
+    (when buffer
+      (scene-redraw-buffer scene self text-editor-view font buffer)
+      (setf (gfx::display-record-groups display-record) (list group)))
+    (values)))
+  
+
+(defun scene-redraw-buffer (scene text text-editor-view font buffer)
+  (unless (string= "Random Typeout" (buffer-name buffer))
+    (let ((iconified? (send text iconified?)))
+      (let*((xp (send text superior x))
+	    (yp (send text superior y))
+	    (group (send text group))
+	    (elevation (float (send text elevation)))
+	    (font-size (font-size font))
+	    (font-data (font-data font))
+	    (space-width (slot-value font-data '3b-bmfont-common::space-size))
+	    (gm (send text global-matrix)))
+	(update-window-image text-editor-view)
+	(when group
+	  (krma:rm-dispatch-to-render-thread (scene draw-data)
+	    (krma::delete-groups-1 draw-data (list group) nil)
+	    (unless iconified?
+	      (when (slot-boundp text-editor-view 'hi::the-sentinel)
+		(let ((last-line (car (hi::window-last-line text-editor-view)))
+		      (last-line-seen? nil))
+		  (do ((dis-lines (hi::window-first-line text-editor-view) (cdr dis-lines)))
+		      ((or last-line-seen?
+			   (null dis-lines)
+			   (eq dis-lines (slot-value text-editor-view 'hi::the-sentinel))))
+		    (let* ((dl (car dis-lines))
+			   (chars (hi::dis-line-chars dl))
+			   (length (hi::dis-line-length dl))
+			   (position (hi::dis-line-position dl))
+			   (last 0)
+			   (text-color-key 0))
+		      (setq last-line-seen? (eq dl last-line))
+		      (flet ((buffer-view-add-string (x y font text-color-key string start end)
+			       (unless x (setq x 0))
+			       (unless y (setq y 0))
+			       (unless end (setq end length))
+			       (unless start (setq start 0))
+			       (when (< start end)
+				 (let* ((color (lookup-text-color (or text-color-key 0)))
+					(xval (float (+ (* x space-width) xp)))
+					(yval (float (+ (* y 1.2 font-size) -2 yp))))
+				   (krma::draw-data-add-text-primitive
+				    draw-data group nil font color
+				    xval yval (subseq string start end)
+				    0 elevation)))))
+			(do ((change (hi::dis-line-font-changes dl) (hi::font-change-next change)))
+			    ((null change)
+			     (buffer-view-add-string last position font text-color-key chars last length))
+			  (let ((x (hi::font-change-x change)))
+			    (buffer-view-add-string last position font text-color-key chars last x)
+			    (setq last x
+				  text-color-key (hi::font-change-font change))))))))))
+	    (krma::group-set-transform-1 draw-data group gm)
+	    (values)))))))
 
 
 

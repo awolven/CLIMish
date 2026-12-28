@@ -98,7 +98,7 @@
       
     (setf (window-buffer window) buffer)
     (climish::focus-window window)
-    (adhoc-scene-graph::rm-redraw-node (adhoc:send window climish::buffer-view climish::text))
+    (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::buffer-view climish::text))
     window))
 
 (defhcommand dired-with-pattern-command (window p)

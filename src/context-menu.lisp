@@ -153,4 +153,23 @@
 				    (the x0) (the y0) (the title)
 				    (the object-id) (1+ (the elevation)))
 	  (the primitive-handles))))
+
+(defmethod gfx::scene-add-trivial (scene (self context-menu-button-mixin) dr &key &allow-other-keys)
+  (when (the command)
+    (push
+     (scene-add-filled-2d-rectangle-list-primitive
+      scene (the group) nil (if (the hovered?)
+				      (the style button-hovered-color)
+				      (the color))
+      (list (the x0) (the y0) (the x1) (the y1))
+      (the object-id)
+      (the elevation))
+     (gfx::display-record-primitives dr))
+    (push (scene-add-text-primitive scene (the group) nil
+				    (the style current-font) #x000000ff
+				    (the x0) (the y0) (the title)
+				    (the object-id) (1+ (the elevation)))
+	  (gfx::display-record-primitives dr)))
+  (values))
+  
   

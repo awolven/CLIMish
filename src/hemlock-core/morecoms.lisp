@@ -1173,7 +1173,7 @@
   (declare (ignore p))
   (let ((buffer (window-buffer window)))
     (setf (buffer-major-mode buffer nil) :fundamental))
-  (climish::rm-redraw-node (adhoc:send window climish::modeline)))
+  (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::modeline)))
 
 
 ;;;
@@ -1191,7 +1191,7 @@
   (declare (ignore p))
     (let ((buffer (window-buffer window)))
       (setf (buffer-major-mode buffer nil) :text))
-  (climish::rm-redraw-node (adhoc:send window climish::modeline)))
+  (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::modeline)))
 
 ;;;
 ;;; Caps-lock mode.

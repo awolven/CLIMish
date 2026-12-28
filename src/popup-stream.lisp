@@ -56,6 +56,32 @@
     (setf (the point) (vec2 10 10)))
   (values))
 
+(defmethod gfx::scene-add-trivial (scene (self popup-stream-mixin) dr &key &allow-other-keys)
+  (call-next-method)
+  (let ((string (popup-stream-buffer-string self)))
+    (loop
+      with pos = nil
+      with start = 0
+      do (setq pos (position #\Newline string :start start))
+	 (if pos
+	     (let ((point (the point)))
+	       (unless (= start pos)
+		 (add-text (subseq string start pos) (vx point) (vy point)
+			   :color (the fg-color)
+			   :group (the group) :elevation (1+ (the elevation))))
+	       (setf (the point) (let* ((y (vy (the point)))
+					(new-y (+ y (font-size (the style current-font)))))
+				   (vec2 10 new-y))))
+	     (let ((point (the point)))		 
+	       (add-text (subseq string start) (vx point) (vy point)
+			 :color (the fg-color)
+			 :group (the group) :elevation (1+ (the elevation)))))
+	 (unless pos (return))
+	 (setq start (1+ pos)))
+    (setf (the point) (vec2 10 10)))
+  (values))
+  
+
 (defmethod trivial-gray-streams:stream-write-char ((stream popup-stream-mixin) character)
   (setf (popup-stream-buffer-string stream)
 	(concatenate 'string (popup-stream-buffer-string stream) (list character)))

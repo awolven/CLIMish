@@ -5,6 +5,9 @@
 (defclass frame-manager-mixin (krma-frame-manager-mixin)
   ())
 
+(defmethod krma::scene-class ((fm frame-manager-mixin))
+  'krma-obj-gfx::krma-obj-gfx-scene)
+
 (defclass frame-manager (frame-manager-mixin)
   ())
 

@@ -1892,7 +1892,7 @@
   (declare (ignore p))
   (let ((buffer (window-buffer window)))
     (setf (buffer-major-mode buffer nil) :lisp))
-  (climish::rm-redraw-node (adhoc:send window climish::modeline)))
+  (gfx::scene-update (adhoc:send window krma:scene) (adhoc:send window climish::modeline)))
 
 
 
