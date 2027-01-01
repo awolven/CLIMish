@@ -615,7 +615,7 @@
 	 (buffer (window-buffer text-editor-view)))
     (when buffer
       (scene-redraw-buffer scene self text-editor-view font buffer)
-      (setf (gfx::display-record-groups display-record) (list group)))
+      #+NIL(setf (gfx::display-record-groups display-record) (list group)))
     (values)))
   
 
@@ -798,3 +798,6 @@
   (setf (the maybe-drag) nil)
 
   (values))
+
+(defmethod destroy-window :before ((window text-editor-view-mixin))
+  (krma::delete-group (send window krma::scene) (send window buffer-view text group)))

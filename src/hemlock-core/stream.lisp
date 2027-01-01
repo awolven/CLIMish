@@ -131,14 +131,31 @@
       (prog1 (char input-line input-line-position)
         (incf input-line-position)))))
 
+(defun f-o (stream)
+  (let ((buffer-windows
+          (with-buffer-globals
+              ((hemlock-character-io-stream-buffer stream))
+            (copy-list (hi::buffer-windows .buffer.)))))
+    (dolist (window buffer-windows)
+      (bt:with-recursive-lock-held
+          ((hi::window-lock window))
+        (with-buffer-globals
+            ((hemlock-character-io-stream-buffer stream))
+          (hi::maybe-rebottom-window-on-mark window .point.)))
+      (climish::redraw-buffer window)))
+  (values))
 
+#+NOMORE
 (defun f-o (stream)
   (with-buffer-globals ((hemlock-character-io-stream-buffer stream))
     (let ((buffer-windows (hi::buffer-windows .buffer.)))
       (mapcar #'(lambda (window)
 		  (bt::with-recursive-lock-held ((hi::window-lock window))
 		    (hi::maybe-rebottom-window-on-mark window .point.)
-		    (climish::redraw-buffer window)))
+		    )
+		  ;; avoid deadlock
+		  (climish::redraw-buffer window))
+	      
 	    buffer-windows))))
 
 (defmethod stream-finish-output ((stream hemlock-character-io-stream))
